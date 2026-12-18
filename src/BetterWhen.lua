@@ -19,17 +19,31 @@
   time, time.hhmm and time.list all set the same start time; entering any
   one updates the other two. time and time.hhmm also accept 19:00, 830,
   7pm or 7:30 PM, so a keyboard works too.
+
+  Made by YZ at the SmartSpaces programming department. Provided as-is, without warranty.
+  Copyright (c) 2026 YZ, SmartSpaces. MIT License: see LICENSE, or the plugin's About page.
+  Tested on a Core Nano (10.5.2).
+  Source: https://github.com/Yara162/Q-SYS-Better-When
 ]]
 
 PluginInfo = {
-  Name = "Better When",
-  Version = "1.0.0",
-  BuildVersion = "1.0.0.0",
+  Name = "Smart Spaces WI~Better When",
+  Version = "1.1.0",
+  BuildVersion = "1.1.0.0",
+  -- Keep this Id: Designer matches placed instances to the installed plugin by Id.
   Id = "a7226a8e-3796-43cb-9aac-4dac306cce13",
-  Author = "Smart Spaces",
-  Description = "When component replacement with keypad-friendly HHMM entry and a half-hour dropdown",
+  Author = "Smart Spaces WI",
+  Description = "The When component with touch-panel-friendly time entry: 24-hour digits only (1900) for the numeric keypad, or a half-hour dropdown. Same controls and pins as When. MIT License.",
   ShowDebug = false,
 }
+
+function PageNames(props) return { "When", "About" } end
+
+function GetPages(props)
+  local pages = {}
+  for _, name in ipairs(PageNames(props)) do pages[#pages + 1] = { name = name } end
+  return pages
+end
 
 local DAYS = { "sun", "mon", "tue", "wed", "thu", "fri", "sat" } -- os.date wday 1..7
 local DAY_LABELS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
@@ -55,7 +69,8 @@ function GetControls(props)
     { Name = "time", ControlType = "Text", Count = 1, UserPin = true, PinStyle = "Input" },
     { Name = "time.hhmm", ControlType = "Text", Count = 1, UserPin = true, PinStyle = "Input" },
     { Name = "time.list", ControlType = "Text", Count = 1, UserPin = true, PinStyle = "Input" },
-    { Name = "length", ControlType = "Knob", ControlUnit = "Seconds", Min = 0, Max = 10, DefaultValue = 0.1,
+    -- "Float", not "Seconds": the Seconds unit shows as hh:mm:ss, so 0.1 s read 00:00:00
+    { Name = "length", ControlType = "Knob", ControlUnit = "Float", Min = 0, Max = 10, DefaultValue = 0.1,
       Count = 1, UserPin = true, PinStyle = "Input" },
     { Name = "next", ControlType = "Indicator", IndicatorType = "Text", Count = 1, UserPin = true, PinStyle = "Output" },
     { Name = "status", ControlType = "Indicator", IndicatorType = "Status", Count = 1, UserPin = true, PinStyle = "Output" },
@@ -70,7 +85,43 @@ function GetControls(props)
   return ctrls
 end
 
+-- The SmartSpaces logo on a white card (PNG, base64), filled in by tools/build_qplug.sh from
+-- assets/smartspaces-logo-card.png.
+ABOUT_LOGO = ABOUT_LOGO or ""
+
+local function aboutLayout()
+  local graphics = {}
+  local pad, panel_w = 8, 400
+  table.insert(graphics, { Type = "Label", Text = "BETTER WHEN FOR Q-SYS", Position = { pad, 6 },
+    Size = { panel_w - 2 * pad, 20 }, FontSize = 13, IsBold = true, HTextAlign = "Center" })
+  local logo_w, logo_h = 232, 116
+  if ABOUT_LOGO ~= "" then
+    table.insert(graphics, { Type = "Image", Image = ABOUT_LOGO,
+      Position = { math.floor((panel_w - logo_w) / 2), 36 }, Size = { logo_w, logo_h } })
+  end
+  local lines = {
+    { "Version " .. PluginInfo.Version, true },
+    { "Made by YZ at the SmartSpaces programming department.", false },
+    { "", false },
+    { "Provided as-is, without warranty of any kind.", false },
+    { "MIT License: free to use, change and share, as long as the", false },
+    { "copyright notice and licence text stay with it.", false },
+    { "Copyright (c) 2026 YZ, SmartSpaces", false },
+    { "", false },
+    { "github.com/Yara162/Q-SYS-Better-When", false },
+  }
+  local y = 36 + logo_h + 14
+  for _, line in ipairs(lines) do
+    table.insert(graphics, { Type = "Label", Text = line[1], Position = { pad, y }, Size = { panel_w - 2 * pad, 16 },
+      FontSize = line[2] and 12 or 10, IsBold = line[2], HTextAlign = "Center" })
+    y = y + 18
+  end
+  return {}, graphics
+end
+
 function GetControlLayout(props)
+  local page_index = props and props["page_index"] and props["page_index"].Value or 1
+  if PageNames(props)[page_index] == "About" then return aboutLayout() end
   local layout, graphics = {}, {}
   local pink = { 255, 150, 190 }
   local lx, lw, cx = 8, 104, 116 -- label x, label width, control x
@@ -101,7 +152,7 @@ function GetControlLayout(props)
   label("Time List", 140)
   layout["time.list"] = { PrettyName = "Time List", Style = "ComboBox", Position = { cx, 140 }, Size = { 96, 18 }, FontSize = 12 }
 
-  label("Length", 162)
+  label("Length (s)", 162)
   layout["length"] = { PrettyName = "Length", Style = "Text", Position = { cx, 162 }, Size = { 64, 18 }, FontSize = 12 }
 
   label("Next", 184)

@@ -1,6 +1,6 @@
 -- Mock Q-SYS runtime for BetterWhen.qplug
--- Run: lua5.3 tests/test_betterwhen.lua BetterWhen.qplug
-local script = arg[1] or "BetterWhen.qplug"
+-- Run: lua5.3 tests/test_betterwhen.lua [src/BetterWhen.lua | dist/BetterWhen.qplug]
+local script = arg[1] or "src/BetterWhen.lua"
 local fails = 0
 local function check(cond, msg)
   if cond then print("PASS " .. msg) else print("FAIL " .. msg); fails = fails + 1 end
