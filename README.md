@@ -17,6 +17,8 @@ All three set the same start time; change one and the other two follow.
 A bad entry (e.g. `2575`) is refused, the last good time comes back, and
 `status` says why.
 
+![Q-SYS When (top) next to Better When (bottom) in Designer](assets/when-vs-better-when.png)
+
 ## Install
 
 Copy `dist/BetterWhen.qplug` to `Documents\QSC\Q-Sys Designer\Plugins` (or
